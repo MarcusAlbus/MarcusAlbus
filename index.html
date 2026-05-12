@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Página Inicial do GitHub</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0d1117, #161b22);
+            color: #c9d1d9;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            text-align: center;
+            color: #58a6ff;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #58a6ff;
+        }
+        .card {
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            width: 100%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card h2 {
+            color: #f85149;
+            margin-top: 0;
+            font-size: 1.5em;
+        }
+        .counter {
+            font-size: 2.5em;
+            color: #79c0ff;
+            text-align: center;
+            font-weight: bold;
+        }
+        .tech-decoration {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.2em;
+            opacity: 0.7;
+        }
+        .code-snippet {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: 'Fira Code', monospace;
+            overflow-x: auto;
+        }
+        .icon {
+            font-size: 2em;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Minha Página Inicial do GitHub</h1>
+
+        <div class="card">
+            <h2><span class="icon">👁️</span>Contador de Visualizações</h2>
+            <div class="counter" id="views">Carregando...</div>
+            <div class="tech-decoration">console.log('Views');</div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">📊</span>Commits Totais</h2>
+            <div class="counter" id="commits">Carregando...</div>
+            <div class="code-snippet">
+git log --oneline | wc -l
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">🌿</span>Branches Totais</h2>
+            <div class="counter" id="branches">Carregando...</div>
+            <div class="code-snippet">
+git branch -a | wc -l
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">📁</span>Repositórios Públicos</h2>
+            <div class="counter" id="repos">Carregando...</div>
+            <div class="code-snippet">
+curl https://api.github.com/users/MarcusAlbus/repos | jq length
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">💻</span>Tech Stack</h2>
+            <p>Java, HTML, CSS, JavaScript, Git</p>
+            <div class="code-snippet">
+public class HelloWorld {
+    public static void main(String[] args) {
+        System.out.println("Hello, GitHub!");
+    }
+}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const username = 'MarcusAlbus';
+
+        // Contador de visualizações usando countapi
+        fetch('https://api.countapi.xyz/hit/marcusalbus.github.io/visits')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('views').textContent = data.value;
+            })
+            .catch(() => {
+                document.getElementById('views').textContent = 'Erro ao carregar';
+            });
+
+        // Buscar repositórios
+        fetch(`https://api.github.com/users/${username}/repos?per_page=100`)
+            .then(res => res.json())
+            .then(repos => {
+                document.getElementById('repos').textContent = repos.length;
+
+                // Calcular commits totais
+                let totalCommits = 0;
+                let commitPromises = repos.map(repo =>
+                    fetch(`https://api.github.com/repos/${username}/${repo.name}/commits?per_page=1`)
+                        .then(res => {
+                            const link = res.headers.get('link');
+                            if (link) {
+                                const match = link.match(/page=(\d+)>; rel="last"/);
+                                return match ? parseInt(match[1]) : 1;
+                            }
+                            return 1;
+                        })
+                        .catch(() => 0)
+                );
+
+                Promise.all(commitPromises).then(counts => {
+                    totalCommits = counts.reduce((a, b) => a + b, 0);
+                    document.getElementById('commits').textContent = totalCommits;
+                });
+
+                // Calcular branches totais
+                let totalBranches = 0;
+                let branchPromises = repos.map(repo =>
+                    fetch(`https://api.github.com/repos/${username}/${repo.name}/branches`)
+                        .then(res => res.json())
+                        .then(branches => branches.length)
+                        .catch(() => 0)
+                );
+
+                Promise.all(branchPromises).then(counts => {
+                    totalBranches = counts.reduce((a, b) => a + b, 0);
+                    document.getElementById('branches').textContent = totalBranches;
+                });
+            })
+            .catch(() => {
+                document.getElementById('repos').textContent = 'Erro ao carregar';
+                document.getElementById('commits').textContent = 'Erro ao carregar';
+                document.getElementById('branches').textContent = 'Erro ao carregar';
+            });
+    </script>
+</body>
+</html>
